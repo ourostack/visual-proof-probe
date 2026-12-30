@@ -1,0 +1,36 @@
+name: Page check
+on:
+  push:
+    branches: [page-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Ouro check
+        run: curl -fsSL https://ui.ouroboros.bot/check.sh | bash -s -- public
+      - name: Pictures
+        if: always()
+        run: |
+          python3 -m http.server 8123 -d public &
+          sleep 2
+          cli=$(ls -d ~/.cache/ouro-check/*/node_modules/playwright/cli.js | head -1)
+          mkdir -p shots
+          node "$cli" screenshot --full-page --viewport-size=390,844 http://localhost:8123/ shots/phone.png
+          node "$cli" screenshot --full-page --viewport-size=320,568 http://localhost:8123/ shots/small.png
+          node "$cli" screenshot --full-page --viewport-size=1280,800 http://localhost:8123/ shots/desktop.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page
+          path: |
+            shots/
+            ouro-check/
